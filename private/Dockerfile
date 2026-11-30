@@ -9,7 +9,6 @@ RUN mkdir /blobs
 
 COPY ./ ./src/
 
-
 # Expose ports for file sharing/debugging.
 
 # Reserved begin.
@@ -17,4 +16,4 @@ COPY ./ ./src/
 EXPOSE 8080/tcp
 EXPOSE 8080/udp
 
-# End of reserved.
+# EOF
