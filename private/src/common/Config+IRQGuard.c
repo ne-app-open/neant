@@ -40,4 +40,48 @@ DDK_EXTERN void ddk_unlock_irq(void) {
 #endif
 }
 
+//////////////////////////////////////////////////////////////////////////////////////////
+
+/// @brief LockAt IRQ APIs
+
+//////////////////////////////////////////////////////////////////////////////////////////
+
+DDK_EXTERN void ddk_lock_irq_at(const int32_t irq) {
+  if (!kIrqGuard) kIrqGuard = (struct ddk_guard_type*) kalloc(sizeof(struct ddk_guard_type));
+
+  if (!kIrqGuard) ddk_sanity_check();
+
+  // MUST_PASS(kIrqGuard);
+  ddk_guard_zone(kIrqGuard);
+
+  struct ddk_unlock_info {
+    struct ddk_guard_type* guard__;
+    int32_t irq__;
+  } info;
+
+  info.guard__ = kIrqGuard;
+  info.irq__ = irq;
+
+  ke_call_dispatch("IrqLockInterruptsAt", 1, 
+    &info, 
+    sizeof(struct ddk_unlock_info));
+}
+
+/// @brief unlock interrupts, in other words resume them.
+DDK_EXTERN void ddk_unlock_irq_at(const int32_t irq) {
+  if (!kIrqGuard) return;
+
+  struct ddk_unlock_info {
+    struct ddk_guard_type* guard__;
+    int32_t irq__;
+  } info;
+
+  info.guard__ = kIrqGuard;
+  info.irq__ = irq;
+
+  ke_call_dispatch("IrqUnlockInterruptsAt", 1, 
+    &info, 
+    sizeof(struct ddk_unlock_info));
+}
+
 // EOF
