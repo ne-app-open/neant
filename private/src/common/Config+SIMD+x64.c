@@ -3,7 +3,7 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE file)
 // Official repository: https://github.com/ne-app-eu/src
 
-/// @file Config+SIMD.c
+/// @file Config+SIMD+x64.c
 /// @brief SIMD memcpy, memset and memcmp, exported with C linkage.
 /// @note SSE2 is the required baseline. An AVX path is selected at runtime when
 ///       the CPU supports it and the OS has enabled YMM state (OSXSAVE + XCR0).
