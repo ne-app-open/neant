@@ -5,15 +5,23 @@
 
 #pragma once
 
-#ifndef __SAPI__
-#define __SAPI__ (202612)
-#endif
-
 #include <stdbool.h>
 #include <Ne/Drivers/DDS.h>
 
 #include <emmintrin.h>
 #include <immintrin.h>
+
+#ifndef __SAPI__
+#define __SAPI__ (202612)
+#endif
+
+#ifndef NE_HALF_PTR_SZ_X2
+#define NE_HALF_PTR_SZ_X2 (sizeof(__UINTPTR_TYPE__) * 4)
+#endif
+
+#ifndef NE_HALF_PTR_SZ
+#define NE_HALF_PTR_SZ (sizeof(__UINTPTR_TYPE__) * 2)
+#endif
 
 #if !defined(__SSE2__)
 #error "Config+SIMD.c: SSE2 is required."
@@ -26,6 +34,51 @@
 #else
 #define SIMD_NO_BUILTIN
 #endif
+
+/***********************************************************************************/
+/// Scalar tails.
+/***********************************************************************************/
+
+/// @brief Byte-by-byte copy, used for heads and tails smaller than a vector.
+/// @param d destination pointer.
+/// @param s source pointer.
+/// @param n number of bytes to copy.
+SIMD_NO_BUILTIN static inline void sapi_copy_tail(uint8_t* d, const uint8_t* s, size_t n) {
+  if (!d) return;
+  if (!s) return;
+  if (!n) return;
+  
+  while (n--) *d++ = *s++;
+}
+
+/// @brief Byte-by-byte fill, used for heads and tails smaller than a vector.
+/// @param d destination pointer.
+/// @param c fill byte.
+/// @param n number of bytes to fill.
+SIMD_NO_BUILTIN static inline void sapi_set_tail(uint8_t* d, const uint8_t c, size_t n) {
+  if (!d) return;
+  if (!n) return;
+  
+  while (n--) *d++ = c;
+}
+
+/// @brief Byte-by-byte compare, used for tails smaller than a vector.
+/// @param a first buffer.
+/// @param b second buffer.
+/// @param n number of bytes to compare.
+/// @return difference of the first mismatching bytes, or 0 if equal.
+static inline int sapi_cmp_tail(const uint8_t* a, const uint8_t* b, size_t n) {
+  if (!n) return 0;
+  if (!a) return 0;
+  if (!b) return 0;
+  if (a == b) return 0;
+
+  for (size_t i = 0; i < n; ++i) {
+    if (a[i] != b[i]) return (int) a[i] - (int) b[i];
+  }
+
+  return 0;
+}
 
 /// @brief Compiles the annotated function with AVX enabled, regardless of -march.
 #define SIMD_AVX ATTRIBUTE(target("avx"))

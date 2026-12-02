@@ -5,67 +5,10 @@
 
 /// @file Config+SIMD+x64.c
 /// @brief SIMD memcpy, memset and memcmp, exported with C linkage.
-/// @note SSE2 is the required baseline. An AVX path is selected at runtime when
-///       the CPU supports it and the OS has enabled YMM state (OSXSAVE + XCR0).
-/// @note Define NE_SIMD_NO_AVX to force the SSE2 path only.
-/// @note This file was designed to compile with Ant as well.
 
 #include "SIMD+x64.h"
 
 #ifdef __x86_64__
-
-#ifndef NE_HALF_PTR_SZ_X2
-#define NE_HALF_PTR_SZ_X2 (sizeof(__UINTPTR_TYPE__) * 4)
-#endif
-
-#ifndef NE_HALF_PTR_SZ
-#define NE_HALF_PTR_SZ (sizeof(__UINTPTR_TYPE__) * 2)
-#endif
-
-/***********************************************************************************/
-/// Scalar tails.
-/***********************************************************************************/
-
-/// @brief Byte-by-byte copy, used for heads and tails smaller than a vector.
-/// @param d destination pointer.
-/// @param s source pointer.
-/// @param n number of bytes to copy.
-SIMD_NO_BUILTIN static inline void sapi_copy_tail(uint8_t* d, const uint8_t* s, size_t n) {
-  if (!d) return;
-  if (!s) return;
-  if (!n) return;
-  
-  while (n--) *d++ = *s++;
-}
-
-/// @brief Byte-by-byte fill, used for heads and tails smaller than a vector.
-/// @param d destination pointer.
-/// @param c fill byte.
-/// @param n number of bytes to fill.
-SIMD_NO_BUILTIN static inline void sapi_set_tail(uint8_t* d, const uint8_t c, size_t n) {
-  if (!d) return;
-  if (!n) return;
-  
-  while (n--) *d++ = c;
-}
-
-/// @brief Byte-by-byte compare, used for tails smaller than a vector.
-/// @param a first buffer.
-/// @param b second buffer.
-/// @param n number of bytes to compare.
-/// @return difference of the first mismatching bytes, or 0 if equal.
-static inline int sapi_cmp_tail(const uint8_t* a, const uint8_t* b, size_t n) {
-  if (!n) return 0;
-  if (!a) return 0;
-  if (!b) return 0;
-  if (a == b) return 0;
-
-  for (size_t i = 0; i < n; ++i) {
-    if (a[i] != b[i]) return (int) a[i] - (int) b[i];
-  }
-
-  return 0;
-}
 
 /***********************************************************************************/
 /// SSE2 implementations (16 bytes per step).
@@ -367,54 +310,6 @@ static void sapi_resolve(void) {
   kSimdMemset = sapi_memset_sse2;
   kSimdMemcpy = sapi_memcpy_sse2;
 #endif
-}
-
-/***********************************************************************************/
-/// C exports.
-/***********************************************************************************/
-
-/// @brief Copies n bytes from src to dst. Regions must not overlap.
-/// @param dst destination buffer.
-/// @param src source buffer.
-/// @param n number of bytes to copy.
-/// @return dst.
-/// @note Returns dst untouched when dst or src is NULL, n is 0, or dst == src.
-DDK_EXTERN void* memcpy(void* dst, const void* src, size_t n) {
-  if (!dst || !src) return dst;
-  if (!n || dst == src) return dst;
-
-  if (!kSimdMemcpy) sapi_resolve();
-
-  return kSimdMemcpy(dst, src, n);
-}
-
-/// @brief Fills n bytes of dst with the byte value c.
-/// @param dst destination buffer.
-/// @param c fill value, truncated to a byte.
-/// @param n number of bytes to fill.
-/// @return dst.
-/// @note Returns dst untouched when dst is NULL or n is 0.
-DDK_EXTERN void* memset(void* dst, int c, size_t n) {
-  if (!dst || !n) return dst;
-
-  if (!kSimdMemset) sapi_resolve();
-
-  return kSimdMemset(dst, c, n);
-}
-
-/// @brief Compares n bytes of a and b as unsigned bytes.
-/// @param a first buffer.
-/// @param b second buffer.
-/// @param n number of bytes to compare.
-/// @return < 0, 0 or > 0 when a is less than, equal to or greater than b.
-/// @note Returns 0 when n is 0 or a == b. A NULL buffer compares less than a
-///       non-NULL one.
-DDK_EXTERN int memcmp(const void* a, const void* b, size_t n) {
-  if (!n || a == b) return 0;
-  if (!a) return -1;
-  if (!b) return 1;
-
-  return sapi_memcmp_sse2(a, b, n);
 }
 
 #endif
