@@ -11,13 +11,11 @@ static struct ddk_guard_type* kIrqGuard = NULL;
 /// @todo AMLALE: Lock specific IRQs.
 
 DDK_EXTERN void ddk_lock_irq(void) {
-  if (!kIrqGuard) 
-    kIrqGuard = (struct ddk_guard_type*) kalloc(sizeof(struct ddk_guard_type));
+  if (!kIrqGuard) kIrqGuard = (struct ddk_guard_type*) kalloc(sizeof(struct ddk_guard_type));
 
-  if (!kIrqGuard)
-    ddk_sanity_check();
+  if (!kIrqGuard) ddk_sanity_check();
 
-  //MUST_PASS(kIrqGuard);
+  // MUST_PASS(kIrqGuard);
   ddk_guard_zone(kIrqGuard);
 
 #ifdef __NEOSKRNL__
