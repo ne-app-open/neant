@@ -14,6 +14,14 @@
 
 #ifdef __x86_64__
 
+#ifndef NE_HALF_PTR_SZ_X2
+#define NE_HALF_PTR_SZ_X2 (sizeof(__UINTPTR_TYPE__) * 4)
+#endif
+
+#ifndef NE_HALF_PTR_SZ
+#define NE_HALF_PTR_SZ (sizeof(__UINTPTR_TYPE__) * 2)
+#endif
+
 /***********************************************************************************/
 /// Scalar tails.
 /***********************************************************************************/
@@ -22,7 +30,11 @@
 /// @param d destination pointer.
 /// @param s source pointer.
 /// @param n number of bytes to copy.
-SIMD_NO_BUILTIN static inline void simdlib_copy_tail(uint8_t* d, const uint8_t* s, size_t n) {
+SIMD_NO_BUILTIN static inline void sapi_copy_tail(uint8_t* d, const uint8_t* s, size_t n) {
+  if (!d) return;
+  if (!s) return;
+  if (!n) return;
+  
   while (n--) *d++ = *s++;
 }
 
@@ -30,7 +42,10 @@ SIMD_NO_BUILTIN static inline void simdlib_copy_tail(uint8_t* d, const uint8_t* 
 /// @param d destination pointer.
 /// @param c fill byte.
 /// @param n number of bytes to fill.
-SIMD_NO_BUILTIN static inline void simdlib_set_tail(uint8_t* d, const uint8_t c, size_t n) {
+SIMD_NO_BUILTIN static inline void sapi_set_tail(uint8_t* d, const uint8_t c, size_t n) {
+  if (!d) return;
+  if (!n) return;
+  
   while (n--) *d++ = c;
 }
 
@@ -39,7 +54,12 @@ SIMD_NO_BUILTIN static inline void simdlib_set_tail(uint8_t* d, const uint8_t c,
 /// @param b second buffer.
 /// @param n number of bytes to compare.
 /// @return difference of the first mismatching bytes, or 0 if equal.
-static inline int simdlib_cmp_tail(const uint8_t* a, const uint8_t* b, size_t n) {
+static inline int sapi_cmp_tail(const uint8_t* a, const uint8_t* b, size_t n) {
+  if (!n) return 0;
+  if (!a) return 0;
+  if (!b) return 0;
+  if (a == b) return 0;
+
   for (size_t i = 0; i < n; ++i) {
     if (a[i] != b[i]) return (int) a[i] - (int) b[i];
   }
@@ -56,35 +76,39 @@ static inline int simdlib_cmp_tail(const uint8_t* a, const uint8_t* b, size_t n)
 /// @param src source buffer (any alignment).
 /// @param n number of bytes to copy.
 /// @return dst.
-SIMD_NO_BUILTIN static void* simdlib_memcpy_sse2(void* dst, 
+SIMD_NO_BUILTIN static void* sapi_memcpy_sse2(void* dst, 
   const void* src, size_t n) {
+  if (!dst || !src) return dst;
+  if (dst == src) return dst;
+  if (!n) return dst;
+  
   uint8_t*       d = (uint8_t*) dst;
   const uint8_t* s = (const uint8_t*) src;
 
-  if (n < 16) {
-    simdlib_copy_tail(d, s, n);
+  if (n < ((NE_HALF_PTR_SZ))) {
+    sapi_copy_tail(d, s, n);
 
     return dst;
   }
 
   /// Align destination to 16 bytes.
-  size_t head = (16 - ((uintptr_t) d & 15)) & 15;
+  size_t head = (NE_HALF_PTR_SZ - ((uintptr_t) d & 15)) & 15;
 
-  simdlib_copy_tail(d, s, head);
+  sapi_copy_tail(d, s, head);
 
   d += head;
   s += head;
   n -= head;
 
-  while (n >= 64) {
+  while (n >= (NE_HALF_PTR_SZ_X2 * 2)) {
     __m128i x0 = _mm_loadu_si128((const __m128i*) (s + 0));
-    __m128i x1 = _mm_loadu_si128((const __m128i*) (s + 16));
-    __m128i x2 = _mm_loadu_si128((const __m128i*) (s + 32));
+    __m128i x1 = _mm_loadu_si128((const __m128i*) (s + NE_HALF_PTR_SZ));
+    __m128i x2 = _mm_loadu_si128((const __m128i*) (s + NE_HALF_PTR_SZ_X2));
     __m128i x3 = _mm_loadu_si128((const __m128i*) (s + 48));
 
     _mm_store_si128((__m128i*) (d + 0), x0);
-    _mm_store_si128((__m128i*) (d + 16), x1);
-    _mm_store_si128((__m128i*) (d + 32), x2);
+    _mm_store_si128((__m128i*) (d + NE_HALF_PTR_SZ), x1);
+    _mm_store_si128((__m128i*) (d + NE_HALF_PTR_SZ_X2), x2);
     _mm_store_si128((__m128i*) (d + 48), x3);
 
     d += 64;
@@ -92,7 +116,7 @@ SIMD_NO_BUILTIN static void* simdlib_memcpy_sse2(void* dst,
     n -= 64;
   }
 
-  while (n >= 16) {
+  while (n >= NE_HALF_PTR_SZ) {
     _mm_store_si128((__m128i*) d, _mm_loadu_si128((const __m128i*) s));
 
     d += 16;
@@ -100,7 +124,7 @@ SIMD_NO_BUILTIN static void* simdlib_memcpy_sse2(void* dst,
     n -= 16;
   }
 
-  simdlib_copy_tail(d, s, n);
+  sapi_copy_tail(d, s, n);
 
   return dst;
 }
@@ -110,20 +134,20 @@ SIMD_NO_BUILTIN static void* simdlib_memcpy_sse2(void* dst,
 /// @param c fill value, truncated to a byte.
 /// @param n number of bytes to fill.
 /// @return dst.
-SIMD_NO_BUILTIN static void* simdlib_memset_sse2(void* dst, int c, size_t n) {
+SIMD_NO_BUILTIN static void* sapi_memset_sse2(void* dst, int c, size_t n) {
   uint8_t* d = (uint8_t*) dst;
   uint8_t  v = (uint8_t) c;
 
-  if (n < 16) {
-    simdlib_set_tail(d, v, n);
+  if (n < NE_HALF_PTR_SZ) {
+    sapi_set_tail(d, v, n);
 
     return dst;
   }
 
   /// Align destination to 16 bytes.
-  size_t head = (16 - ((uintptr_t) d & 15)) & 15;
+  size_t head = (NE_HALF_PTR_SZ - ((uintptr_t) d & 15)) & 15;
 
-  simdlib_set_tail(d, v, head);
+  sapi_set_tail(d, v, head);
 
   d += head;
   n -= head;
@@ -132,22 +156,22 @@ SIMD_NO_BUILTIN static void* simdlib_memset_sse2(void* dst, int c, size_t n) {
 
   while (n >= 64) {
     _mm_store_si128((__m128i*) (d + 0), x);
-    _mm_store_si128((__m128i*) (d + 16), x);
-    _mm_store_si128((__m128i*) (d + 32), x);
+    _mm_store_si128((__m128i*) (d + NE_HALF_PTR_SZ), x);
+    _mm_store_si128((__m128i*) (d + NE_HALF_PTR_SZ_X2), x);
     _mm_store_si128((__m128i*) (d + 48), x);
 
     d += 64;
     n -= 64;
   }
 
-  while (n >= 16) {
+  while (n >= NE_HALF_PTR_SZ) {
     _mm_store_si128((__m128i*) d, x);
 
     d += 16;
     n -= 16;
   }
 
-  simdlib_set_tail(d, v, n);
+  sapi_set_tail(d, v, n);
 
   return dst;
 }
@@ -158,11 +182,11 @@ SIMD_NO_BUILTIN static void* simdlib_memset_sse2(void* dst, int c, size_t n) {
 /// @param pb second buffer.
 /// @param n number of bytes to compare.
 /// @return difference of the first mismatching bytes, or 0 if equal.
-static int simdlib_memcmp_sse2(const void* pa, const void* pb, size_t n) {
+static int sapi_memcmp_sse2(const void* pa, const void* pb, size_t n) {
   const uint8_t* a = (const uint8_t*) pa;
   const uint8_t* b = (const uint8_t*) pb;
 
-  while (n >= 16) {
+  while (n >= NE_HALF_PTR_SZ) {
     __m128i  xa = _mm_loadu_si128((const __m128i*) a);
     __m128i  xb = _mm_loadu_si128((const __m128i*) b);
     unsigned eq = (unsigned) _mm_movemask_epi8(_mm_cmpeq_epi8(xa, xb));
@@ -173,12 +197,12 @@ static int simdlib_memcmp_sse2(const void* pa, const void* pb, size_t n) {
       return (int) a[i] - (int) b[i];
     }
 
-    a += 16;
-    b += 16;
-    n -= 16;
+    a += NE_HALF_PTR_SZ;
+    b += NE_HALF_PTR_SZ;
+    n -= NE_HALF_PTR_SZ;
   }
 
-  return simdlib_cmp_tail(a, b, n);
+  return sapi_cmp_tail(a, b, n);
 }
 
 /***********************************************************************************/
@@ -194,16 +218,20 @@ static int simdlib_memcmp_sse2(const void* pa, const void* pb, size_t n) {
 /// @param src source buffer (any alignment).
 /// @param n number of bytes to copy; below 32 bytes the SSE2 path is used.
 /// @return dst.
-SIMD_AVX SIMD_NO_BUILTIN static void* simdlib_memcpy_avx(void* dst, const void* src, size_t n) {
+SIMD_AVX SIMD_NO_BUILTIN static void* sapi_memcpy_avx(void* dst, const void* src, size_t n) {
+  if (!dst || !src) return dst;
+  if (dst == src) return dst;
+  if (!n) return dst;
+  
   uint8_t*       d = (uint8_t*) dst;
   const uint8_t* s = (const uint8_t*) src;
 
-  if (n < 32) return simdlib_memcpy_sse2(dst, src, n);
+  if (n < NE_HALF_PTR_SZ_X2) return sapi_memcpy_sse2(dst, src, n);
 
   /// Align destination to 32 bytes.
-  size_t head = (32 - ((uintptr_t) d & 31)) & 31;
+  size_t head = (NE_HALF_PTR_SZ_X2 - ((uintptr_t) d & 31)) & 31;
 
-  simdlib_copy_tail(d, s, head);
+  sapi_copy_tail(d, s, head);
 
   d += head;
   s += head;
@@ -211,12 +239,12 @@ SIMD_AVX SIMD_NO_BUILTIN static void* simdlib_memcpy_avx(void* dst, const void* 
 
   while (n >= 128) {
     __m256i y0 = _mm256_loadu_si256((const __m256i*) (s + 0));
-    __m256i y1 = _mm256_loadu_si256((const __m256i*) (s + 32));
+    __m256i y1 = _mm256_loadu_si256((const __m256i*) (s + NE_HALF_PTR_SZ_X2));
     __m256i y2 = _mm256_loadu_si256((const __m256i*) (s + 64));
     __m256i y3 = _mm256_loadu_si256((const __m256i*) (s + 96));
 
     _mm256_store_si256((__m256i*) (d + 0), y0);
-    _mm256_store_si256((__m256i*) (d + 32), y1);
+    _mm256_store_si256((__m256i*) (d + NE_HALF_PTR_SZ_X2), y1);
     _mm256_store_si256((__m256i*) (d + 64), y2);
     _mm256_store_si256((__m256i*) (d + 96), y3);
 
@@ -225,7 +253,7 @@ SIMD_AVX SIMD_NO_BUILTIN static void* simdlib_memcpy_avx(void* dst, const void* 
     n -= 128;
   }
 
-  while (n >= 32) {
+  while (n >= NE_HALF_PTR_SZ_X2) {
     _mm256_store_si256((__m256i*) d, _mm256_loadu_si256((const __m256i*) s));
 
     d += 32;
@@ -233,7 +261,7 @@ SIMD_AVX SIMD_NO_BUILTIN static void* simdlib_memcpy_avx(void* dst, const void* 
     n -= 32;
   }
 
-  simdlib_copy_tail(d, s, n);
+  sapi_copy_tail(d, s, n);
 
   /// Avoid AVX->SSE transition penalties in the caller.
   _mm256_zeroupper();
@@ -246,16 +274,16 @@ SIMD_AVX SIMD_NO_BUILTIN static void* simdlib_memcpy_avx(void* dst, const void* 
 /// @param c fill value, truncated to a byte.
 /// @param n number of bytes to fill; below 32 bytes the SSE2 path is used.
 /// @return dst.
-SIMD_AVX SIMD_NO_BUILTIN static void* simdlib_memset_avx(void* dst, int c, size_t n) {
+SIMD_AVX SIMD_NO_BUILTIN static void* sapi_memset_avx(void* dst, int c, size_t n) {
   uint8_t* d = (uint8_t*) dst;
   uint8_t  v = (uint8_t) c;
 
-  if (n < 32) return simdlib_memset_sse2(dst, c, n);
+  if (n < NE_HALF_PTR_SZ_X2) return sapi_memset_sse2(dst, c, n);
 
   /// Align destination to 32 bytes.
-  size_t head = (32 - ((uintptr_t) d & 31)) & 31;
+  size_t head = (NE_HALF_PTR_SZ_X2 - ((uintptr_t) d & 31)) & 31;
 
-  simdlib_set_tail(d, v, head);
+  sapi_set_tail(d, v, head);
 
   d += head;
   n -= head;
@@ -264,7 +292,7 @@ SIMD_AVX SIMD_NO_BUILTIN static void* simdlib_memset_avx(void* dst, int c, size_
 
   while (n >= 128) {
     _mm256_store_si256((__m256i*) (d + 0), y);
-    _mm256_store_si256((__m256i*) (d + 32), y);
+    _mm256_store_si256((__m256i*) (d + NE_HALF_PTR_SZ_X2), y);
     _mm256_store_si256((__m256i*) (d + 64), y);
     _mm256_store_si256((__m256i*) (d + 96), y);
 
@@ -272,14 +300,14 @@ SIMD_AVX SIMD_NO_BUILTIN static void* simdlib_memset_avx(void* dst, int c, size_
     n -= 128;
   }
 
-  while (n >= 32) {
+  while (n >= NE_HALF_PTR_SZ_X2) {
     _mm256_store_si256((__m256i*) d, y);
 
     d += 32;
     n -= 32;
   }
 
-  simdlib_set_tail(d, v, n);
+  sapi_set_tail(d, v, n);
 
   /// Avoid AVX->SSE transition penalties in the caller.
   _mm256_zeroupper();
@@ -299,7 +327,7 @@ SIMD_AVX SIMD_NO_BUILTIN static void* simdlib_memset_avx(void* dst, int c, size_
 /// @note Requires CPUID.1:ECX.AVX, CPUID.1:ECX.OSXSAVE, and XCR0 bits 1 (SSE)
 ///       and 2 (YMM) set by the OS.
 /// @return 1 when AVX is usable, 0 otherwise.
-static int simdlib_has_avx(void) {
+static int sapi_has_avx(void) {
   uint32_t eax, ebx, ecx, edx;
 
   __asm__ volatile("cpuid" : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx) : "a"(1), "c"(0));
@@ -324,18 +352,21 @@ static int simdlib_has_avx(void) {
 /// @brief Selects the AVX or SSE2 implementations and stores them in
 ///        kSimdMemcpy and kSimdMemset.
 /// @note Idempotent; safe to call more than once.
-static void simdlib_resolve(void) {
+static void sapi_resolve(void) {
 #ifndef NE_SIMD_NO_AVX
-  if (simdlib_has_avx()) {
-    kSimdMemset = simdlib_memset_avx;
-    kSimdMemcpy = simdlib_memcpy_avx;
+  if (sapi_has_avx()) {
+    kSimdMemset = sapi_memset_avx;
+    kSimdMemcpy = sapi_memcpy_avx;
 
     return;
   }
-#endif
 
-  kSimdMemset = simdlib_memset_sse2;
-  kSimdMemcpy = simdlib_memcpy_sse2;
+  kSimdMemset = NULL;
+  kSimdMemcpy = NULL;
+#else
+  kSimdMemset = sapi_memset_sse2;
+  kSimdMemcpy = sapi_memcpy_sse2;
+#endif
 }
 
 /***********************************************************************************/
@@ -352,7 +383,7 @@ DDK_EXTERN void* memcpy(void* dst, const void* src, size_t n) {
   if (!dst || !src) return dst;
   if (!n || dst == src) return dst;
 
-  if (!kSimdMemcpy) simdlib_resolve();
+  if (!kSimdMemcpy) sapi_resolve();
 
   return kSimdMemcpy(dst, src, n);
 }
@@ -366,7 +397,7 @@ DDK_EXTERN void* memcpy(void* dst, const void* src, size_t n) {
 DDK_EXTERN void* memset(void* dst, int c, size_t n) {
   if (!dst || !n) return dst;
 
-  if (!kSimdMemset) simdlib_resolve();
+  if (!kSimdMemset) sapi_resolve();
 
   return kSimdMemset(dst, c, n);
 }
@@ -383,7 +414,7 @@ DDK_EXTERN int memcmp(const void* a, const void* b, size_t n) {
   if (!a) return -1;
   if (!b) return 1;
 
-  return simdlib_memcmp_sse2(a, b, n);
+  return sapi_memcmp_sse2(a, b, n);
 }
 
 #endif

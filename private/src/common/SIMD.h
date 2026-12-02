@@ -6,7 +6,7 @@
 #pragma once
 
 #ifdef __x86_64__
-#include "SIMD+x64.h"
+#   include "SIMD+x64.h"
 #endif
 
 // EOF

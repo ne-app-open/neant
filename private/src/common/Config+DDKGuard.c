@@ -9,7 +9,7 @@
 /// @note This file was designed to compile with Ant as well.
 
 /// @brief This variable shall not be non-zero.
-DDK_EXTERN int32_t ddk_kernel_canary__;
+DDK_EXTERN int32_t ddk_kernel_canary__ = 0;
 
 /// @brief Does a sanity check.
 DDK_EXTERN void ddk_sanity_check_init(void) {
@@ -34,6 +34,8 @@ DDK_EXTERN void ddk_guard_zone(struct ddk_guard_type* g) {
 
   int32_t* e ATTRIBUTE(cleanup(ddk_cleanup_zone)) = (int32_t*) kalloc(sizeof(int32_t));
 
+  if (!e) return;
+
   g->e_  = e;
   *g->e_ = YES;
 }
@@ -42,7 +44,7 @@ DDK_EXTERN void ddk_cleanup_zone(int32_t** e) {
   if (!e || !*e) return;
   **e = NO;
 
-  kfree(*e);
+  if (e && *e) kfree(*e);
   *e = NULL;
 }
 

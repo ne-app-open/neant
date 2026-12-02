@@ -30,10 +30,14 @@ DDK_EXTERN void ddk_unlock_irq(void) {
   if (!kIrqGuard) return;
 
 #ifdef __NEOSKRNL__
-  ke_call_dispatch("IrqUnlockInterrupts", 1, kIrqGuard, sizeof(struct ddk_guard_type));
+  ke_call_dispatch("IrqUnlockInterrupts", 1, 
+    kIrqGuard, 
+    sizeof(struct ddk_guard_type));
 #else
-  ke_call_dispatch("RtlIrqUnlockInterrupts", 1, kIrqGuard, sizeof(struct ddk_guard_type));
+  ke_call_dispatch("RtlIrqUnlockInterrupts", 1, 
+    kIrqGuard, 
+    sizeof(struct ddk_guard_type));
 #endif
 }
 
-// END
+// EOF

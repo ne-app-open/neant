@@ -23,4 +23,4 @@
 -xc++
 -std=c++20
 -D__NEOSKRNL__
--D__SIMDLIB_INTERNAL__
+-D__SAPI_INTERNAL__

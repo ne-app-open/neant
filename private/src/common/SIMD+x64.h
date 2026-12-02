@@ -5,8 +5,8 @@
 
 #pragma once
 
-#ifndef __SIMDLIB__
-#define __SIMDLIB__ 1
+#ifndef __SAPI__
+#define __SAPI__ (202612)
 #endif
 
 #include <stdbool.h>
@@ -51,21 +51,21 @@ DDK_EXTERN void* memset(void* dst, int c, size_t n);
 /// @return < 0, 0 or > 0 when a is less than, equal to or greater than b.
 DDK_EXTERN int memcmp(const void* a, const void* b, size_t n);
 
-#ifdef __SIMDLIB_INTERNAL__
+#ifdef __SAPI_INTERNAL__
 
 //////////////// @internal Internal uses only.
 
 /// @brief memcpy implementation signature, used for runtime dispatch.
-typedef void* (*simdlib_memcpy_fn)(void*, const void*, size_t);
+typedef void* (*sapi_memcpy_fn)(void*, const void*, size_t);
 
 /// @brief memset implementation signature, used for runtime dispatch.
-typedef void* (*simdlib_memset_fn)(void*, int, size_t);
+typedef void* (*sapi_memset_fn)(void*, int, size_t);
 
 /// @brief Selected memcpy implementation (SSE2 or AVX); NULL until first call.
-static inline simdlib_memcpy_fn kSimdMemcpy = NULL;
+static inline sapi_memcpy_fn kSimdMemcpy = NULL;
 
 /// @brief Selected memset implementation (SSE2 or AVX); NULL until first call.
-static inline simdlib_memset_fn kSimdMemset = NULL;
+static inline sapi_memset_fn kSimdMemset = NULL;
 
 #endif
 
