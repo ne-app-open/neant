@@ -10,7 +10,7 @@
 /// @note Define NE_SIMD_NO_AVX to force the SSE2 path only.
 /// @note This file was designed to compile with Ant as well.
 
-#include "SIMD+String.h"
+#include "SIMD+x64.h"
 
 #ifdef __x86_64__
 
@@ -386,6 +386,6 @@ DDK_EXTERN int memcmp(const void* a, const void* b, size_t n) {
   return simdlib_memcmp_sse2(a, b, n);
 }
 
-// END
-
 #endif
+
+// EOF
