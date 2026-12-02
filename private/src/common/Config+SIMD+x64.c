@@ -56,7 +56,8 @@ static inline int simdlib_cmp_tail(const uint8_t* a, const uint8_t* b, size_t n)
 /// @param src source buffer (any alignment).
 /// @param n number of bytes to copy.
 /// @return dst.
-SIMD_NO_BUILTIN static void* simdlib_memcpy_sse2(void* dst, const void* src, size_t n) {
+SIMD_NO_BUILTIN static void* simdlib_memcpy_sse2(void* dst, 
+  const void* src, size_t n) {
   uint8_t*       d = (uint8_t*) dst;
   const uint8_t* s = (const uint8_t*) src;
 
