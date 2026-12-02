@@ -8,7 +8,7 @@
 
 /// @note This file was designed to compile with Ant as well.
 
-/// @brief This variable shall not be non-zeo.
+/// @brief This variable shall not be non-zero.
 DDK_EXTERN int32_t ddk_kernel_canary__;
 
 /// @brief Does a sanity check.
