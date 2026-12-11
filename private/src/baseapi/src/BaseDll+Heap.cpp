@@ -7,20 +7,26 @@
 
 /// @brief "NEHEAPSZ" in ASCII; marks a live block from BaseHeapCreate.
 static constexpr UInt64 kBaseHeapMagic = 0x4E45484541505A53;
+static constexpr UInt16 kHeapPadLen = 8;
 
 /// @brief Stored right before the usable region. 16 bytes, so the region keeps the
 ///        16-byte alignment that MmCreateHeap returns.
-struct BASE_HEAP_HEADER final
+struct BASE_HEAP_HEADER _FINAL
 {
-    SizeT  fSize;
-    UInt64 fMagic;
+    SizeT  fSize{};
+    UInt64 fMagic{};
+    UInt8  fPad[kHeapPadLen] = {};
 };
 
-static_assert(sizeof(BASE_HEAP_HEADER) == 16, "header must preserve 16-byte alignment");
+typedef BASE_HEAP_HEADER* PBASE_HEAP_HEADER;
 
-static BASE_HEAP_HEADER* BaseHeapHeaderOf(VoidPtr ptr)
+static_assert(sizeof(BASE_HEAP_HEADER) == (16 + kHeapPadLen), "header must preserve 16-byte alignment");
+
+static BASE_HEAP_HEADER* 
+	BaseHeapHeaderOf(VoidPtr ptr)
 {
-    return reinterpret_cast<BASE_HEAP_HEADER*>(static_cast<UInt8*>(ptr) - sizeof(BASE_HEAP_HEADER));
+    return reinterpret_cast<BASE_HEAP_HEADER*>(
+		    static_cast<UInt8*>(ptr) - sizeof(BASE_HEAP_HEADER));
 }
 
 VoidPtr BaseHeapCreate(SizeT sz, SInt32 flags)
@@ -56,4 +62,5 @@ Void BaseHeapDestroy(VoidPtr ptr, Bool zero_out, SizeT zero_len)
     MmDestroyHeap(header);
 }
 
-// END
+// EOF
+
