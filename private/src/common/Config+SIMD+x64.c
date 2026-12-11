@@ -303,13 +303,31 @@ static void sapi_resolve(void) {
 
     return;
   }
+#endif
 
-  kSimdMemset = NULL;
-  kSimdMemcpy = NULL;
-#else
   kSimdMemset = sapi_memset_sse2;
   kSimdMemcpy = sapi_memcpy_sse2;
-#endif
+}
+
+/***********************************************************************************/
+/// Exported entry points. The implementation is picked on first use.
+/***********************************************************************************/
+
+DDK_EXTERN void* memcpy(void* dst, const void* src, size_t n) {
+  if (!kSimdMemcpy) sapi_resolve();
+
+  return kSimdMemcpy(dst, src, n);
+}
+
+DDK_EXTERN void* memset(void* dst, int c, size_t n) {
+  if (!kSimdMemset) sapi_resolve();
+
+  return kSimdMemset(dst, c, n);
+}
+
+/// @note No AVX variant: plain AVX has no 256-bit integer compare.
+DDK_EXTERN int memcmp(const void* a, const void* b, size_t n) {
+  return sapi_memcmp_sse2(a, b, n);
 }
 
 #endif

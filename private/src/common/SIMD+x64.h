@@ -115,10 +115,10 @@ typedef void* (*sapi_memcpy_fn)(void*, const void*, size_t);
 typedef void* (*sapi_memset_fn)(void*, int, size_t);
 
 /// @brief Selected memcpy implementation (SSE2 or AVX); NULL until first call.
-static inline sapi_memcpy_fn kSimdMemcpy = NULL;
+static sapi_memcpy_fn kSimdMemcpy = NULL;
 
 /// @brief Selected memset implementation (SSE2 or AVX); NULL until first call.
-static inline sapi_memset_fn kSimdMemset = NULL;
+static sapi_memset_fn kSimdMemset = NULL;
 
 #endif
 

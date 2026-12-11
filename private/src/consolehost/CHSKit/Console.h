@@ -44,7 +44,25 @@ IMPORT_C SInt32 CHSHandleListen(Void);
 
 ///////////////////////////////////////////////////////////////////
 
+/// @brief Returned by CHSReadConsole and CHSWriteConsole on failure.
+#ifndef kCHSIoFailed
+#define kCHSIoFailed (-1)
+#endif
+
+/// @brief Argument of the "_CHSReadConsole" and "_CHSWriteConsole" syscalls.
+/// @note The kernel replies with a pointer to the SizeT count of bytes transferred, or
+///       nullptr on failure. Reads are raw: the console does not echo them.
+struct _SHARED CHS_IO_REQUEST _FINAL {
+  Char* fBuffer;
+  SizeT fBufferSz;
+};
+
+/// @brief Writes buf_sz bytes to the console.
+/// @return bytes written, or kCHSIoFailed.
 IMPORT_C SInt32 CHSWriteConsole(_Input const Char* buf, _Input SizeT buf_sz);
+
+/// @brief Reads up to buf_sz bytes from the console, without echo.
+/// @return bytes read, or kCHSIoFailed.
 IMPORT_C SInt32 CHSReadConsole(_Output Char* buf, _Input SizeT buf_sz);
 
 // EOF
