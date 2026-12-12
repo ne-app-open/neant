@@ -34,3 +34,5 @@ kThreadBlk:
     .word 0x0 /* pad */
     .word 0x0 /* pad2 */
 kThreadBlkEnd:
+
+/* EOF */

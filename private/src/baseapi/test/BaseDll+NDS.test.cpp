@@ -7,7 +7,7 @@
 
 #include "BaseApiBridge.h"
 
-#include "KernelFakes.h"
+#include "FKrnl.h"
 
 namespace {
 
@@ -17,15 +17,15 @@ constexpr const char* kUnmapSyscall = "_NdsUnmapDrive";
 class NdsDriveTest : public ::testing::Test {
 protected:
 	void SetUp() override {
-		fakes::Reset();
+		fkrnl::Reset();
 		NdsUnmapDrive();  // the mapped-drive state is process-wide.
-		fakes::Reset();
-		fakes::SetSyscallResult(kMapSyscall, &fDriveToken);
+		fkrnl::Reset();
+		fkrnl::SetSyscallResult(kMapSyscall, &fDriveToken);
 	}
 
 	void TearDown() override {
 		NdsUnmapDrive();
-		fakes::Reset();
+		fkrnl::Reset();
 	}
 
 	int fDriveToken{};
@@ -35,7 +35,7 @@ TEST_F(NdsDriveTest, MappingTwiceIssuesOneSyscall) {
 	NdsMapDrive();
 	NdsMapDrive();
 
-	EXPECT_EQ(fakes::SyscallCount(kMapSyscall), 1u) << "an already mapped drive must not be remapped";
+	EXPECT_EQ(fkrnl::SyscallCount(kMapSyscall), 1u) << "an already mapped drive must not be remapped";
 }
 
 TEST_F(NdsDriveTest, DriveCanBeMappedAgainAfterUnmap) {
@@ -43,17 +43,17 @@ TEST_F(NdsDriveTest, DriveCanBeMappedAgainAfterUnmap) {
 	NdsUnmapDrive();
 	NdsMapDrive();
 
-	EXPECT_EQ(fakes::SyscallCount(kUnmapSyscall), 1u);
-	EXPECT_EQ(fakes::SyscallCount(kMapSyscall), 2u) << "unmap must clear the mapped state";
+	EXPECT_EQ(fkrnl::SyscallCount(kUnmapSyscall), 1u);
+	EXPECT_EQ(fkrnl::SyscallCount(kMapSyscall), 2u) << "unmap must clear the mapped state";
 }
 
 TEST_F(NdsDriveTest, FailedMapIsRetried) {
-	fakes::SetSyscallResult(kMapSyscall, nullptr);
+	fkrnl::SetSyscallResult(kMapSyscall, nullptr);
 	NdsMapDrive();
-	fakes::SetSyscallResult(kMapSyscall, &fDriveToken);
+	fkrnl::SetSyscallResult(kMapSyscall, &fDriveToken);
 	NdsMapDrive();
 
-	EXPECT_EQ(fakes::SyscallCount(kMapSyscall), 2u) << "a failed map must not count as mapped";
+	EXPECT_EQ(fkrnl::SyscallCount(kMapSyscall), 2u) << "a failed map must not count as mapped";
 }
 
 }  // namespace

@@ -9,7 +9,7 @@
 
 #include <vector>
 
-#include "KernelFakes.h"
+#include "FKrnl.h"
 
 namespace {
 
@@ -22,8 +22,8 @@ constexpr int32_t      kKeyPressed        = 1;
 
 class LwasTest : public ::testing::Test {
 protected:
-	void SetUp() override { fakes::Reset(); }
-	void TearDown() override { fakes::Reset(); }
+	void SetUp() override { fkrnl::Reset(); }
+	void TearDown() override { fkrnl::Reset(); }
 
 	std::vector<char> fDss = std::vector<char>(kBridgeLHandleSize);
 };
@@ -50,7 +50,7 @@ TEST_F(LwasTest, CreateWindowRejectsInvalidArguments) {
 	EXPECT_EQ(UsrCreateWindow(fDss.data(), &small), nullptr) << "length below sizeof(LHANDLE)";
 	EXPECT_EQ(UsrCreateWindow(nullptr, &ok), nullptr) << "null dss";
 	EXPECT_EQ(UsrCreateWindow(fDss.data(), nullptr), nullptr) << "null length";
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "rejected calls must not allocate";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "rejected calls must not allocate";
 }
 
 TEST_F(LwasTest, DestroyValidWindowReleasesItWithoutAssertFailure) {
@@ -60,8 +60,8 @@ TEST_F(LwasTest, DestroyValidWindowReleasesItWithoutAssertFailure) {
 
 	UsrDestroyWindow(wnd);
 
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "window leaked";
-	EXPECT_EQ(fakes::AssertFailureCount(), 0u) << "a valid window must destroy cleanly";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "window leaked";
+	EXPECT_EQ(fkrnl::AssertFailureCount(), 0u) << "a valid window must destroy cleanly";
 }
 
 TEST_F(LwasTest, DestroyWindowWithBadMagicFailsAssertAndKeepsMemory) {
@@ -72,13 +72,13 @@ TEST_F(LwasTest, DestroyWindowWithBadMagicFailsAssertAndKeepsMemory) {
 	BridgeCorruptWindowMagic(wnd);
 	UsrDestroyWindow(wnd);
 
-	EXPECT_EQ(fakes::AssertFailureCount(), 1u) << "a corrupted handle must fail MUST_PASS";
-	EXPECT_EQ(fakes::LiveHeapCount(), 1u) << "a corrupted handle must not be freed";
+	EXPECT_EQ(fkrnl::AssertFailureCount(), 1u) << "a corrupted handle must fail MUST_PASS";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 1u) << "a corrupted handle must not be freed";
 }
 
 TEST_F(LwasTest, DestroyNullWindowIsNoOp) {
 	UsrDestroyWindow(nullptr);
-	EXPECT_EQ(fakes::AssertFailureCount(), 0u);
+	EXPECT_EQ(fkrnl::AssertFailureCount(), 0u);
 }
 
 /***********************************************************************************/
@@ -87,9 +87,9 @@ TEST_F(LwasTest, DestroyNullWindowIsNoOp) {
 
 TEST_F(LwasTest, FirstKeyCodeIsAValidKey) {
 	int32_t pressed = kKeyPressed;
-	fakes::SetSyscallResult(kIsVKeySyscall, &pressed);
-	fakes::SetSyscallResult(kVKeyDownSyscall, &pressed);
-	fakes::SetSyscallResult(kVKeyUpSyscall, &pressed);
+	fkrnl::SetSyscallResult(kIsVKeySyscall, &pressed);
+	fkrnl::SetSyscallResult(kVKeyDownSyscall, &pressed);
+	fkrnl::SetSyscallResult(kVKeyUpSyscall, &pressed);
 
 	EXPECT_TRUE(UsrIsVKey(kBridgeVKeyA)) << "kBridgeVKeyA is 0 and must not be rejected";
 	EXPECT_EQ(UsrGetVKeyDown(kBridgeVKeyA), kKeyPressed);
@@ -106,9 +106,9 @@ TEST_F(LwasTest, OutOfRangeKeysAreRejectedWithoutSyscall) {
 		EXPECT_EQ(UsrGetVKeyUp(key), kInvalidKeyResult) << "key " << key;
 	}
 
-	EXPECT_EQ(fakes::SyscallCount(kIsVKeySyscall), 0u);
-	EXPECT_EQ(fakes::SyscallCount(kVKeyDownSyscall), 0u);
-	EXPECT_EQ(fakes::SyscallCount(kVKeyUpSyscall), 0u);
+	EXPECT_EQ(fkrnl::SyscallCount(kIsVKeySyscall), 0u);
+	EXPECT_EQ(fkrnl::SyscallCount(kVKeyDownSyscall), 0u);
+	EXPECT_EQ(fkrnl::SyscallCount(kVKeyUpSyscall), 0u);
 }
 
 TEST_F(LwasTest, NullSyscallResultIsReportedAsInvalid) {
@@ -120,7 +120,7 @@ TEST_F(LwasTest, NullSyscallResultIsReportedAsInvalid) {
 
 TEST_F(LwasTest, InputTypeIsForwardedFromKernel) {
 	int32_t type = kBridgeUserInputKeyboard;
-	fakes::SetSyscallResult(kInputTypeSyscall, &type);
+	fkrnl::SetSyscallResult(kInputTypeSyscall, &type);
 
 	EXPECT_EQ(UsrGetInputType(), kBridgeUserInputKeyboard);
 }

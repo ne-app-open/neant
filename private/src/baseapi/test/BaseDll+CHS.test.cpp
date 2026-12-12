@@ -10,7 +10,7 @@
 #include <cstddef>
 #include <string>
 
-#include "KernelFakes.h"
+#include "FKrnl.h"
 
 namespace {
 
@@ -20,27 +20,27 @@ constexpr size_t      kBufferSize   = 8;
 
 class ChsConsoleTest : public ::testing::Test {
 protected:
-	void SetUp() override { fakes::Reset(); }
-	void TearDown() override { fakes::Reset(); }
+	void SetUp() override { fkrnl::Reset(); }
+	void TearDown() override { fkrnl::Reset(); }
 
 	char fBuffer[kBufferSize]{};
 };
 
 TEST_F(ChsConsoleTest, RequestLayoutMatchesKernelContract) {
-	EXPECT_EQ(kBridgeChsIoRequestSize, sizeof(fakes::ChsIoRequest)) << "CHS_IO_REQUEST size changed";
-	EXPECT_EQ(kBridgeChsIoBufferOffset, offsetof(fakes::ChsIoRequest, fBuffer));
-	EXPECT_EQ(kBridgeChsIoSizeOffset, offsetof(fakes::ChsIoRequest, fBufferSz));
+	EXPECT_EQ(kBridgeChsIoRequestSize, sizeof(fkrnl::ChsIoRequest)) << "CHS_IO_REQUEST size changed";
+	EXPECT_EQ(kBridgeChsIoBufferOffset, offsetof(fkrnl::ChsIoRequest, fBuffer));
+	EXPECT_EQ(kBridgeChsIoSizeOffset, offsetof(fkrnl::ChsIoRequest, fBufferSz));
 }
 
 TEST_F(ChsConsoleTest, ReadReturnsAvailableBytes) {
-	fakes::SetConsoleInput("abc");
+	fkrnl::SetConsoleInput("abc");
 
 	ASSERT_EQ(CHSReadConsole(fBuffer, kBufferSize), 3) << "must report the bytes the kernel delivered";
 	EXPECT_EQ(std::string(fBuffer, 3), "abc");
 }
 
 TEST_F(ChsConsoleTest, ReadNeverExceedsBufferSize) {
-	fakes::SetConsoleInput("abcdef");
+	fkrnl::SetConsoleInput("abcdef");
 
 	ASSERT_EQ(CHSReadConsole(fBuffer, 2), 2);
 	EXPECT_EQ(std::string(fBuffer, 2), "ab");
@@ -49,7 +49,7 @@ TEST_F(ChsConsoleTest, ReadNeverExceedsBufferSize) {
 }
 
 TEST_F(ChsConsoleTest, ReadReportsFailureOnNullReply) {
-	fakes::SetConsoleFails(true);
+	fkrnl::SetConsoleFails(true);
 
 	EXPECT_EQ(CHSReadConsole(fBuffer, kBufferSize), kBridgeCHSIoFailed);
 }
@@ -57,16 +57,16 @@ TEST_F(ChsConsoleTest, ReadReportsFailureOnNullReply) {
 TEST_F(ChsConsoleTest, ReadRejectsInvalidArgumentsWithoutSyscall) {
 	EXPECT_EQ(CHSReadConsole(nullptr, kBufferSize), kBridgeCHSIoFailed) << "null buffer";
 	EXPECT_EQ(CHSReadConsole(fBuffer, 0), kBridgeCHSIoFailed) << "zero size";
-	EXPECT_EQ(fakes::SyscallCount(kReadSyscall), 0u);
+	EXPECT_EQ(fkrnl::SyscallCount(kReadSyscall), 0u);
 }
 
 TEST_F(ChsConsoleTest, WriteSendsBytesAndReturnsCount) {
 	EXPECT_EQ(CHSWriteConsole("hi", 2), 2);
-	EXPECT_EQ(fakes::ConsoleOutput(), "hi");
+	EXPECT_EQ(fkrnl::ConsoleOutput(), "hi");
 }
 
 TEST_F(ChsConsoleTest, WriteReportsFailureOnNullReply) {
-	fakes::SetConsoleFails(true);
+	fkrnl::SetConsoleFails(true);
 
 	EXPECT_EQ(CHSWriteConsole("hi", 2), kBridgeCHSIoFailed);
 }
@@ -74,7 +74,7 @@ TEST_F(ChsConsoleTest, WriteReportsFailureOnNullReply) {
 TEST_F(ChsConsoleTest, WriteRejectsInvalidArgumentsWithoutSyscall) {
 	EXPECT_EQ(CHSWriteConsole(nullptr, 2), kBridgeCHSIoFailed) << "null buffer";
 	EXPECT_EQ(CHSWriteConsole("hi", 0), kBridgeCHSIoFailed) << "zero size";
-	EXPECT_EQ(fakes::SyscallCount(kWriteSyscall), 0u);
+	EXPECT_EQ(fkrnl::SyscallCount(kWriteSyscall), 0u);
 }
 
 }  // namespace

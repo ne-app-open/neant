@@ -3,7 +3,7 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE file)
 // Official repository: https://github.com/ne-app-eu/src
 
-/// @file KernelFakes.h
+/// @file FKrnl.h
 /// @brief Host replacements for the libSystem calls baseapi depends on
 ///        (MmCreateHeap, MmDestroyHeap, MmFillMemory, nesys_syscall_*, _rtl_assert).
 /// @note Heap calls are backed by malloc and tracked, so tests can check leaks and
@@ -16,13 +16,17 @@
 #include <string>
 #include <vector>
 
-namespace fakes {
+namespace fkrnl {
+
+struct IChsIoRequest;
 
 /// @brief Mirror of CHS_IO_REQUEST (CHSKit/Console.h); layout is checked by a test.
-struct ChsIoRequest final {
-	char*  fBuffer;
-	size_t fBufferSz;
+struct IChsIoRequest final {
+	char*  fBuffer{};
+	size_t fBufferSz{};
 };
+
+typedef IChsIoRequest ChsIoRequest;
 
 /// @brief Clears all recorded state. Call from each test's SetUp.
 void Reset();
@@ -51,9 +55,6 @@ const std::string& ConsoleOutput();
 /// @brief Makes both console syscalls reply null.
 void SetConsoleFails(bool fails);
 
-/// @brief Byte that MmDestroyHeap writes over a block before freeing it.
-inline constexpr uint8_t kFreedPoison = 0xDD;
-
-}  // namespace fakes
+}  // namespace fkrnl
 
 // END

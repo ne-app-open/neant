@@ -4,7 +4,7 @@
 # Official repository: https://github.com/ne-app-eu/src
 
 # Host-side unit tests (GoogleTest). The real NeAnt sources are compiled for the host
-# and linked against small kernel fakes, so tests run without booting nekrnl.
+# and linked against small kernel fkrnl, so tests run without booting nekrnl.
 #
 #   cmake -S private/tests -B build/tests -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
 #   cmake --build build/tests

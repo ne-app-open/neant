@@ -4,12 +4,10 @@
 // Official repository: https://github.com/ne-app-eu/src
 
 #include <gtest/gtest.h>
-
-#include "BaseApiBridge.h"
-
 #include <algorithm>
 
-#include "KernelFakes.h"
+#include "BaseApiBridge.h"
+#include "FKrnl.h"
 
 namespace {
 
@@ -21,12 +19,12 @@ constexpr int32_t  kKeepContent = 0;
 
 class CasHeapTest : public ::testing::Test {
 protected:
-	void SetUp() override { fakes::Reset(); }
-	void TearDown() override { fakes::Reset(); }
+	void SetUp() override { fkrnl::Reset(); }
+	void TearDown() override { fkrnl::Reset(); }
 };
 
 bool FreedBlockContains(uint8_t value) {
-	const auto& bytes = fakes::LastFreedBytes();
+	const auto& bytes = fkrnl::LastFreedBytes();
 	return std::find(bytes.begin(), bytes.end(), value) != bytes.end();
 }
 
@@ -37,8 +35,8 @@ TEST_F(CasHeapTest, AllocateZeroBytesReturnsUsableBlock) {
 	ptr[0] = kSecretByte;
 
 	CasDestroyHeap(ptr, kKeepContent);
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "block leaked";
-	EXPECT_EQ(fakes::AssertFailureCount(), 0u) << "destroy reported a bad block";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "block leaked";
+	EXPECT_EQ(fkrnl::AssertFailureCount(), 0u) << "destroy reported a bad block";
 }
 
 TEST_F(CasHeapTest, AllocateIIFillsEveryByteWithInitValue) {
@@ -50,7 +48,7 @@ TEST_F(CasHeapTest, AllocateIIFillsEveryByteWithInitValue) {
 	}
 
 	CasDestroyHeap(ptr, kKeepContent);
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "block leaked";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "block leaked";
 }
 
 TEST_F(CasHeapTest, DestroyWithZeroOutClearsWholeBlockBeforeRelease) {
@@ -60,7 +58,7 @@ TEST_F(CasHeapTest, DestroyWithZeroOutClearsWholeBlockBeforeRelease) {
 
 	CasDestroyHeap(ptr, kZeroOut);
 
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "block leaked";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "block leaked";
 	EXPECT_FALSE(FreedBlockContains(kSecretByte)) << "zero_out left user data in the freed block";
 }
 
@@ -71,7 +69,7 @@ TEST_F(CasHeapTest, DestroyWithoutZeroOutReleasesBlock) {
 
 	CasDestroyHeap(ptr, kKeepContent);
 
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "block leaked";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "block leaked";
 	EXPECT_TRUE(FreedBlockContains(kSecretByte)) << "zero_out=0 must not clear the block";
 }
 
@@ -79,7 +77,7 @@ TEST_F(CasHeapTest, DestroyNullIsNoOp) {
 	CasDestroyHeap(nullptr, kZeroOut);
 	CasDestroyHeapII(nullptr, kZeroOut, kBlockSize);
 
-	EXPECT_EQ(fakes::AssertFailureCount(), 0u) << "null must be ignored silently";
+	EXPECT_EQ(fkrnl::AssertFailureCount(), 0u) << "null must be ignored silently";
 }
 
 TEST_F(CasHeapTest, DestroyIIClearsRequestedPrefixOnly) {
@@ -91,7 +89,7 @@ TEST_F(CasHeapTest, DestroyIIClearsRequestedPrefixOnly) {
 
 	CasDestroyHeapII(ptr, kZeroOut, kPrefix);
 
-	const auto& freed = fakes::LastFreedBytes();
+	const auto& freed = fkrnl::LastFreedBytes();
 	ASSERT_GE(freed.size(), kBlockSize);
 	const auto* user = freed.data() + (freed.size() - kBlockSize);
 
@@ -99,7 +97,7 @@ TEST_F(CasHeapTest, DestroyIIClearsRequestedPrefixOnly) {
 	for (size_t i = kPrefix; i < kBlockSize; ++i) {
 		ASSERT_EQ(user[i], kSecretByte) << "byte " << i << " past zero_out_len was modified";
 	}
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "block leaked";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "block leaked";
 }
 
 TEST_F(CasHeapTest, DestroyIIClampsLengthToBlockSize) {
@@ -112,8 +110,8 @@ TEST_F(CasHeapTest, DestroyIIClampsLengthToBlockSize) {
 	CasDestroyHeapII(ptr, kZeroOut, kOversized);
 
 	EXPECT_FALSE(FreedBlockContains(kSecretByte)) << "block not fully cleared";
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "block leaked";
-	EXPECT_EQ(fakes::AssertFailureCount(), 0u);
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "block leaked";
+	EXPECT_EQ(fkrnl::AssertFailureCount(), 0u);
 }
 
 TEST_F(CasHeapTest, DestroyIIWithoutZeroOutKeepsContent) {
@@ -124,13 +122,13 @@ TEST_F(CasHeapTest, DestroyIIWithoutZeroOutKeepsContent) {
 	CasDestroyHeapII(ptr, kKeepContent, kBlockSize);
 
 	EXPECT_TRUE(FreedBlockContains(kSecretByte)) << "zero_out=0 must not clear the block";
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "block leaked";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "block leaked";
 }
 
 TEST_F(CasHeapTest, AllocateOverflowingSizeReturnsNull) {
 	EXPECT_EQ(CasAllocateHeap(~static_cast<size_t>(0), 0), nullptr)
 		<< "size + bookkeeping overflow must fail instead of wrapping";
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u);
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u);
 }
 
 }  // namespace
