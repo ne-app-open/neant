@@ -18,6 +18,12 @@
 
 namespace fakes {
 
+/// @brief Mirror of CHS_IO_REQUEST (CHSKit/Console.h); layout is checked by a test.
+struct ChsIoRequest final {
+	char*  fBuffer;
+	size_t fBufferSz;
+};
+
 /// @brief Clears all recorded state. Call from each test's SetUp.
 void Reset();
 
@@ -35,12 +41,6 @@ void SetSyscallResult(const std::string& name, void* result);
 
 /// @brief Number of times the syscall named @p name was issued.
 size_t SyscallCount(const std::string& name);
-
-/// @brief Mirror of CHS_IO_REQUEST (CHSKit/Console.h); layout is checked by a test.
-struct ChsIoRequest {
-	char*  fBuffer;
-	size_t fBufferSz;
-};
 
 /// @brief Scripts what "_CHSReadConsole" returns. Reads fail (null reply) once drained.
 void SetConsoleInput(const std::string& input);

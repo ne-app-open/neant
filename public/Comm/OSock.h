@@ -10,7 +10,7 @@
 #endif
 
 /// @author Amlal El Mahrouss
-/// @brief OpenSocket Specification Implementation.
+/// @brief OpenSocket NeANT implementation.
 
 #include <Ne/OS.h>
 #include <Ne/System/CAS.h>
@@ -24,5 +24,12 @@ typedef VoidPtr OpenSocketT;
 typedef VoidPtr MultiplexerT;
 
 ///////////////////////////////////////////////////////////////////////////////////////////
+
+/// @brief Stream creation contracts.
+IMPORT_C OpenSocketT OsCreateStream(Void);
+IMPORT_C MultiplexerT OsCreateStreamMP(Void);
+
+/// @brief Stream close contract.
+IMPORT_C Void OsCloseStream(VoidPtr, SInt32);
 
 // EOF
