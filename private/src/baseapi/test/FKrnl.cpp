@@ -134,7 +134,7 @@ int32_t MmDestroyHeap(void* heap) {
 	auto* bytes = static_cast<uint8_t*>(heap);
 	gLastFreed.assign(bytes, bytes + it->second);
 
-	std::memset(heap, fkrnl::kFreedPoison, it->second);
+	std::memset(heap, kFreedPoison, it->second);
 	std::free(heap);
 	gLiveBlocks.erase(it);
 
