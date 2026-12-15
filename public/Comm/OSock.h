@@ -10,7 +10,7 @@
 #endif
 
 /// @author Amlal El Mahrouss
-/// @brief OpenSocket Specification Implementation.
+/// @brief The OpenSocket specifications.
 
 #include <Ne/OS.h>
 #include <Ne/System/CAS.h>
@@ -22,6 +22,18 @@ typedef VoidPtr OpenSocketT;
 
 /// @brief A multiplexer is capable of handling multiple connection requests at once.
 typedef VoidPtr MultiplexerT;
+
+///////////////////////////////////////////////////////////////////////////////////////////
+
+enum { kOSNoBlock = 711, kOSAsync, kOSInvalid = 0 };
+
+IMPORT_C OpenSocketT OsOpenIO(SInt32);
+IMPORT_C MultiplexerT OsOpenIOMp(SInt32);
+
+IMPORT_C Void OsCloseIO(OpenSocketT);
+IMPORT_C Void OsCloseIOMp(MultiplexerT);
+
+IMPORT_C SInt32 OsLastError(Void);
 
 ///////////////////////////////////////////////////////////////////////////////////////////
 

@@ -2,9 +2,12 @@ FROM debian
 
 # Update & upgrade APT.
 
+ENV DISTRO=NeANT
+ENV VENDOR=Ne.app
+
 RUN apt-get update && apt-get upgrade -y
 
-# Blobs for private NeAnt parts.
+# Blobs for the private NeANT parts.
 RUN mkdir /blobs
 
 COPY ./ ./src/
