@@ -3,13 +3,16 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE file)
 // Official repository: https://github.com/ne-app-eu/src
 
-#include "KernelFakes.h"
+#include "FKrnl.h"
 
 #include <cstdlib>
 #include <cstring>
 #include <map>
 
 namespace {
+
+/// @brief Byte that MmDestroyHeap writes over a block before freeing it.
+constexpr uint8_t kFreedPoison = 0xDD;
 
 constexpr const char* kChsReadSyscall  = "_CHSReadConsole";
 constexpr const char* kChsWriteSyscall = "_CHSWriteConsole";
@@ -38,7 +41,7 @@ uint64_t Fnv1a(const char* s) {
 }
 
 /// @brief Kernel side of "_CHSReadConsole": hands out scripted input, null when drained.
-void* ServeConsoleRead(fakes::ChsIoRequest* req) {
+void* ServeConsoleRead(fkrnl::ChsIoRequest* req) {
 	if (gConsoleFails || gConsoleInputPos >= gConsoleInput.size()) return nullptr;
 
 	size_t available = gConsoleInput.size() - gConsoleInputPos;
@@ -51,7 +54,7 @@ void* ServeConsoleRead(fakes::ChsIoRequest* req) {
 }
 
 /// @brief Kernel side of "_CHSWriteConsole": records everything written.
-void* ServeConsoleWrite(fakes::ChsIoRequest* req) {
+void* ServeConsoleWrite(fkrnl::ChsIoRequest* req) {
 	if (gConsoleFails) return nullptr;
 
 	gConsoleOutput.append(req->fBuffer, req->fBufferSz);
@@ -63,8 +66,8 @@ void* ServeConsoleWrite(fakes::ChsIoRequest* req) {
 void* IssueSyscall(size_t id, void* arg) {
 	++gSyscallCounts[id];
 
-	if (id == Fnv1a(kChsReadSyscall)) return ServeConsoleRead(static_cast<fakes::ChsIoRequest*>(arg));
-	if (id == Fnv1a(kChsWriteSyscall)) return ServeConsoleWrite(static_cast<fakes::ChsIoRequest*>(arg));
+	if (id == Fnv1a(kChsReadSyscall)) return ServeConsoleRead(static_cast<fkrnl::ChsIoRequest*>(arg));
+	if (id == Fnv1a(kChsWriteSyscall)) return ServeConsoleWrite(static_cast<fkrnl::ChsIoRequest*>(arg));
 
 	auto it = gSyscallResults.find(id);
 	return it == gSyscallResults.end() ? nullptr : it->second;
@@ -72,7 +75,7 @@ void* IssueSyscall(size_t id, void* arg) {
 
 }  // namespace
 
-namespace fakes {
+namespace fkrnl {
 
 void Reset() {
 	for (auto& [ptr, size] : gLiveBlocks) std::free(ptr);
@@ -111,7 +114,7 @@ const std::string& ConsoleOutput() { return gConsoleOutput; }
 
 void SetConsoleFails(bool fails) { gConsoleFails = fails; }
 
-}  // namespace fakes
+}  // namespace fkrnl
 
 extern "C" {
 
@@ -131,7 +134,7 @@ int32_t MmDestroyHeap(void* heap) {
 	auto* bytes = static_cast<uint8_t*>(heap);
 	gLastFreed.assign(bytes, bytes + it->second);
 
-	std::memset(heap, fakes::kFreedPoison, it->second);
+	std::memset(heap, fkrnl::kFreedPoison, it->second);
 	std::free(heap);
 	gLiveBlocks.erase(it);
 

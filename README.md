@@ -35,7 +35,7 @@ curl -fsSL http://install.nekernel.org | sh
 
 Host unit tests use GoogleTest (fetched by CMake) and need `nekrnl` checked out next to
 this repository. They compile the real baseapi and CommonCore sources for the host and
-link them against small kernel fakes, so no kernel boot is needed.
+link them against small fkrnl (fake kernel), so no kernel boot is needed.
 
 ```sh
 cmake -S private/tests -B build/tests -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++

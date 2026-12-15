@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-#include "KernelFakes.h"
+#include "FKrnl.h"
 
 namespace {
 
@@ -20,12 +20,12 @@ constexpr int32_t  kKeepContent = 0;
 
 class PasSbrkTest : public ::testing::Test {
 protected:
-	void SetUp() override { fakes::Reset(); }
-	void TearDown() override { fakes::Reset(); }
+	void SetUp() override { fkrnl::Reset(); }
+	void TearDown() override { fkrnl::Reset(); }
 };
 
 bool FreedBlockContains(uint8_t value) {
-	const auto& bytes = fakes::LastFreedBytes();
+	const auto& bytes = fkrnl::LastFreedBytes();
 	return std::find(bytes.begin(), bytes.end(), value) != bytes.end();
 }
 
@@ -36,7 +36,7 @@ TEST_F(PasSbrkTest, ZeroSizeReturnsUsableBlock) {
 	ptr[0] = kSecretByte;
 
 	PasSbrkDestroy(ptr, kKeepContent);
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "block leaked";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "block leaked";
 }
 
 TEST_F(PasSbrkTest, DestroyWithZeroOutClearsWholeBlock) {
@@ -46,7 +46,7 @@ TEST_F(PasSbrkTest, DestroyWithZeroOutClearsWholeBlock) {
 
 	PasSbrkDestroy(ptr, kZeroOut);
 
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "block leaked";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "block leaked";
 	EXPECT_FALSE(FreedBlockContains(kSecretByte)) << "zero_out left user data in the freed block";
 }
 
@@ -58,12 +58,12 @@ TEST_F(PasSbrkTest, DestroyWithoutZeroOutKeepsContent) {
 	PasSbrkDestroy(ptr, kKeepContent);
 
 	EXPECT_TRUE(FreedBlockContains(kSecretByte)) << "zero_out=0 must not clear the block";
-	EXPECT_EQ(fakes::LiveHeapCount(), 0u) << "block leaked";
+	EXPECT_EQ(fkrnl::LiveHeapCount(), 0u) << "block leaked";
 }
 
 TEST_F(PasSbrkTest, DestroyNullIsNoOp) {
 	PasSbrkDestroy(nullptr, kZeroOut);
-	EXPECT_EQ(fakes::AssertFailureCount(), 0u);
+	EXPECT_EQ(fkrnl::AssertFailureCount(), 0u);
 }
 
 }  // namespace
