@@ -99,7 +99,7 @@ target_link_libraries(neant_baseapi_bridge PUBLIC neant_baseapi)
 target_compile_options(neant_baseapi_bridge PRIVATE -ffreestanding -fno-exceptions -fno-rtti)
 
 add_executable(neant_baseapi_tests
-	${NEANT_BASEAPI_DIR}/test/KernelFakes.cpp
+	${NEANT_BASEAPI_DIR}/test/FKrnl.cpp
 	${NEANT_BASEAPI_DIR}/test/BaseDll+CAS.test.cpp
 	${NEANT_BASEAPI_DIR}/test/BaseDll+PAS.test.cpp
 	${NEANT_BASEAPI_DIR}/test/BaseDll+NDS.test.cpp
