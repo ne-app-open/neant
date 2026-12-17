@@ -12,14 +12,37 @@
 #define kNullSock nullptr
 #endif
 
+namespace Details
+{
+	/// @brief OpenSocket internal param struct for this unit.
+	struct IOASSocketParams _FINAL
+	{
+		SInt32 f_Magic{};
+		SInt32 f_Type{};
+		SInt32 f_Flags{};
+		OpenSocketT f_Socket{};
+		MultiplexerT f_MPParent{};
+	};
+
+	///////////////////////////////////////////////////////////////////////////////////////////
+
+	/// @brief Stream creation contracts.
+	OpenSocketT OsCreateStream(Void) { return kNullSock; }
+
+	MultiplexerT OsCreateStreamMP(Void) { return kNullSock; }
+
+	/// @brief Stream close contract.
+	Void OsCloseStream(VoidPtr, SInt32) {}
+}
+
 ///////////////////////////////////////////////////////////////////////////////////////////
 
 /// @brief Stream creation contracts.
-IMPORT_C OpenSocketT OsCreateStream(Void) { return kNullSock; }
+IMPORT_C OpenSocketT OsCreateStream(Void) { return Details::OsCreateStream(); }
 
-IMPORT_C MultiplexerT OsCreateStreamMP(Void) { return kNullSock; }
+IMPORT_C MultiplexerT OsCreateStreamMP(Void) { return Details::OsCreateStreamMP(); }
 
 /// @brief Stream close contract.
-IMPORT_C Void OsCloseStream(VoidPtr, SInt32) {}
+IMPORT_C Void OsCloseStream(VoidPtr p, SInt32 f) { Details::OsCloseStream(p, f); }
 
 // EOF
