@@ -10,6 +10,8 @@ SInt32 main(SInt32 argc, Char** argv) {
   LIBSYS_UNUSED(argv);
 
   auto ret = kErrorSuccess;
+  PrintOut(nullptr, 
+    "This server is a stub, please read the SDK at ne-app.eu for more information.");
   return ret;
 }
 

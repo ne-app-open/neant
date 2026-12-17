@@ -16,7 +16,10 @@ IMPORT_C Void NdsMapDrive(Void)
 
 IMPORT_C Void NdsUnmapDrive(Void)
 {
+    if (!kCurrentDriveMnted) return;
+
     nesys_syscall_arg_2(nesys_hash_64("_NdsUnmapDrive"), nullptr);
+    kCurrentDriveMnted = nullptr;
 }
 
 //// EOF

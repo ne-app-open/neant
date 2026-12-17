@@ -6,23 +6,19 @@
 #include <Ne/System/PAS.h>
 #include <SystemKit/Syscall.h>
 
+#include "BaseDll+Heap.h"
+
 /// @param sz size of block.
 /// @param flags flags of block.
 IMPORT_C VoidPtr PasSbrk(SizeT sz, SInt32 flags)
 { 
-    if (!sz) ++sz;
-    return MmCreateHeap(sz, flags); 
+    return BaseHeapCreate(sz, flags); 
 }
 
-/// @param zero_out shall we zero-out the block after it being freed?
+/// @param zero_out shall we zero-out the whole block before it is freed?
 IMPORT_C Void PasSbrkDestroy(VoidPtr ptr, SInt32 zero_out)
 {
-    if (!ptr) return;
-    
-    if (ptr) MmFillMemory(ptr, zero_out, sizeof(ptr));
-    MmDestroyHeap(ptr);
-
-    ptr = nullptr;
+    BaseHeapDestroy(ptr, zero_out != 0, kBaseHeapWholeBlock);
 }
 
 //// EOF

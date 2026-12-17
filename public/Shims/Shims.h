@@ -9,7 +9,7 @@
 #include <Ne/System/CAS.h>
 
 #ifndef _SHIMS
-#define _SHIMS (202605L)
+#define _SHIMS (202612L)
 #endif
 
 struct SHANDLE;
@@ -24,7 +24,8 @@ struct _SHARED SHANDLE _FINAL {
 
 IMPORT_C SInt32 ShmInstallProc(_InOut SHANDLE* handle, _Input VoidPtr proc);
 IMPORT_C SInt32 ShmInstallProcII(_InOut SHANDLE* handle, _Input VoidPtr proc, _Input SInt32 flags);
-IMPORT_C SInt32 ShmInstallProcIII(_InOut SHANDLE* handle, _Input VoidPtr proc, _Input SInt32 flags, _Input SInt32 type);
+IMPORT_C SInt32 ShmInstallProcIII(_InOut SHANDLE* handle, _Input VoidPtr proc, _Input SInt32 flags,
+                                  _Input SInt32 type);
 
 IMPORT_C Void ShmDestroyProc(_InOut SHANDLE* handle);
 IMPORT_C Void ShmDestroyProcII(_InOut SHANDLE* handle, _Input SInt32 flags);

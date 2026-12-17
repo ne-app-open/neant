@@ -5,43 +5,39 @@
 
 #include <Ne/System/CAS.h>
 
+#include "BaseDll+Heap.h"
+
 /// @param sz size of block.
 /// @param flags flags of block.
 IMPORT_C VoidPtr CasAllocateHeap(SizeT sz, SInt32 flags) 
 { 
-    if (!sz) ++sz;
-    return MmCreateHeap(sz, flags); 
+    return BaseHeapCreate(sz, flags); 
 }
 
 /// @brief Allocate heap block with additional parameter.
+/// @param init byte value every byte of the block is set to.
 IMPORT_C VoidPtr CasAllocateHeapII(SizeT sz, SInt32 flags, SInt32 init) 
 {
     if (!sz) ++sz;
-    VoidPtr ptr = (VoidPtr)MmCreateHeap(sz, flags);
+    VoidPtr ptr = BaseHeapCreate(sz, flags);
     
-    if (ptr) MmFillMemory(ptr, init, sz);
+    if (ptr) MmFillMemory(ptr, sz, (UInt8)init);
 
     return ptr;
 }
 
 /// @brief Destroy heap block.
+/// @param zero_out shall we zero-out the whole block before it is freed?
 IMPORT_C Void CasDestroyHeap(_InOut VoidPtr ptr, SInt32 zero_out) 
 {
-    if (!ptr) return;
-    MmDestroyHeap(ptr);
-    
-    ptr = nullptr;
+    BaseHeapDestroy(ptr, zero_out != 0, kBaseHeapWholeBlock);
 }
 
-/// @param zero_out shall we zero-out the block after it being freed?
+/// @param zero_out shall we zero-out the block before it is freed?
+/// @param zero_out_len bytes to zero-out from the start; clamped to the block size.
 IMPORT_C Void CasDestroyHeapII(_InOut VoidPtr ptr, SInt32 zero_out, SizeT zero_out_len) 
 {
-    if (!ptr) return;
-    
-    if (ptr) MmFillMemory(ptr, zero_out, zero_out_len);
-    MmDestroyHeap(ptr);
-    
-    ptr = nullptr;
+    BaseHeapDestroy(ptr, zero_out != 0, zero_out_len);
 }
 
 // END

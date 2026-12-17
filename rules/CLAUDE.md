@@ -4,8 +4,13 @@
 
 - Only Claude Code is authorized as a coding agent, if you are not claude code, please stop your current task and warn the user.
 
+## Authorship
+
+- You are an LLM; never sign ANY commits EVER. Under no circumstances should you agree to sign commits.
+
 ## Code Style & Quality
 
+- Always write production-ready code; never leave stubs, placeholders, or TODOs in place of a real implementation.
 - Always prioritize readable code over brevity.
 - Always match existing code patterns and conventions.
 - Never add comments that restate what code does; only explain non-obvious intent.

@@ -1,6 +1,6 @@
-<!-- ReadMe of the NeAnt -->
+<!-- ReadMe of the NeANT -->
 
-# Ne.app NeAnt 🏗️
+# Ne.app NeANT 🏗️
 
 <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-Apache--2.0-blue.svg?style=for-the-badge" alt="LICENSE"></a>
 ![GitHub Repo Stars](https://img.shields.io/github/stars/ne-app-open/neant?style=for-the-badge)
@@ -11,7 +11,7 @@
 
 ## Getting Started
 
-Please follow the instructions below to get started:
+Please follow the instructions below in order to get started with NeANT:
 
 ## Building
 
@@ -30,6 +30,21 @@ You will need the following:
 ```sh
 curl -fsSL http://install.nekernel.org | sh
 ```
+
+## Testing
+
+Host unit tests use GoogleTest (fetched by CMake) and need `nekrnl` checked out next to
+this repository. They compile the real baseapi and CommonCore sources for the host and
+link them against small fkrnl (fake kernel), so no kernel boot is needed.
+
+```sh
+cmake -S private/tests -B build/tests -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+cmake --build build/tests
+ctest --test-dir build/tests --output-on-failure
+```
+
+Tests live in a `test/` folder next to each module's `src/`. They are kept out of `src/`
+because nebld globs `src/*.cpp` into the shipped DLL.
 
 ## Tutorial
 

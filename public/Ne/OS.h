@@ -7,6 +7,7 @@
 #define __NEAPP_OS_H__
 
 #include <SystemKit/Macros.h>
+#include <Ne/System/Detail/Config.h>
 
 /// @brief The devnet says how you should always use N_HAS_FAILED instead of checking for N_OK directly.
 
@@ -36,21 +37,31 @@
 #define _NDLL _BDLL
 #endif
 
+#ifndef at_fini
+#define at_fini atexit
+#endif
+
+struct _PRIVATE INeFiberTaskInformation _FINAL 
+{ VoidPtr __self; };
+
+struct _PRIVATE INeHostTaskInformation _FINAL 
+{ VoidPtr __self; };
+
 // --------------------- ARCH ---------------------
 // | OS.h |
 // | /System/ | OR | /Ant/
 // --------------------- ARCH ---------------------
 
 IMPORT_C SInt32 system(const Char*);
+
+IMPORT_C SInt32 start_shell_exe(const Char* type, 
+    const Char* path_args, const SInt32 flags);
+
 IMPORT_C SInt32 execute(const Char*, const SInt32, Char**);
 IMPORT_C SInt32 shell(const Char*, const SInt32, Char**);
 
 IMPORT_C SInt32 atexit(Void (*function) (Void));
 IMPORT_C UInt32 sleep(UInt32 seconds);
-
-#ifndef at_fini
-#define at_fini atexit
-#endif
 
 IMPORT_C SInt64 start_task_fiber(Void (*function) (), ...);
 IMPORT_C SInt32 end_task_fiber(SInt64);
