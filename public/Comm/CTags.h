@@ -42,5 +42,6 @@ struct TagManifest_
 #endif
 
 typedef TagManifest_ TagManifest1;
+typedef TagManifest_ ITagManifest1;
 
 // EOF
