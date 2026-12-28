@@ -5,11 +5,6 @@
 
 #pragma once
 
-#include <cstddef>
-#include <cstdint>
-#include <string>
-#include <vector>
-
 #ifndef IMPORT_C
 #define IMPORT_C extern "C"
 #endif

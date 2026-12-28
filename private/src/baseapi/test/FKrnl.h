@@ -13,6 +13,11 @@
 
 #include "Config.h"
 
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
 namespace fkrnl {
 
 struct IChsIoRequest;
