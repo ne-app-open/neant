@@ -9,7 +9,7 @@
 #include <cstring>
 #include <map>
 
-namespace {
+namespace fkrnl::api_details {
 
 /// @brief Byte that MmDestroyHeap writes over a block before freeing it.
 constexpr uint8_t kFreedPoison = 0xDD;
@@ -30,15 +30,6 @@ size_t                      gConsoleInputPos = 0;
 std::string                 gConsoleOutput;
 bool                        gConsoleFails = false;
 size_t                      gConsoleReply = 0;
-
-uint64_t Fnv1a(const char* s) {
-	uint64_t hash = kFnvOffsetBasis;
-	for (; *s; ++s) {
-		hash ^= static_cast<uint8_t>(*s);
-		hash *= kFnvPrime;
-	}
-	return hash;
-}
 
 /// @brief Kernel side of "_CHSReadConsole": hands out scripted input, null when drained.
 void* ServeConsoleRead(fkrnl::ChsIoRequest* req) {
@@ -63,11 +54,24 @@ void* ServeConsoleWrite(fkrnl::ChsIoRequest* req) {
 	return &gConsoleReply;
 }
 
-void* IssueSyscall(size_t id, void* arg) {
+static uint64_t FkFNV1A(const char* s) {
+	if (!s) return kFnvOffsetBasis;
+	
+	uint64_t hash = kFnvOffsetBasis;
+	
+	for (; *s; ++s) {
+		hash ^= static_cast<uint8_t>(*s);
+		hash *= kFnvPrime;
+	}
+
+	return hash;
+}
+
+static void* FkIssueSyscall(size_t id, void* arg) {
 	++gSyscallCounts[id];
 
-	if (id == Fnv1a(kChsReadSyscall)) return ServeConsoleRead(static_cast<fkrnl::ChsIoRequest*>(arg));
-	if (id == Fnv1a(kChsWriteSyscall)) return ServeConsoleWrite(static_cast<fkrnl::ChsIoRequest*>(arg));
+	if (id == FkFNV1A(kChsReadSyscall)) return ServeConsoleRead(static_cast<fkrnl::ChsIoRequest*>(arg));
+	if (id == FkFNV1A(kChsWriteSyscall)) return ServeConsoleWrite(static_cast<fkrnl::ChsIoRequest*>(arg));
 
 	auto it = gSyscallResults.find(id);
 	return it == gSyscallResults.end() ? nullptr : it->second;
@@ -78,65 +82,69 @@ void* IssueSyscall(size_t id, void* arg) {
 namespace fkrnl {
 
 void Reset() {
-	for (auto& [ptr, size] : gLiveBlocks) std::free(ptr);
-	gLiveBlocks.clear();
-	gLastFreed.clear();
-	gAssertFailures = 0;
-	gSyscallResults.clear();
-	gSyscallCounts.clear();
-	gConsoleInput.clear();
-	gConsoleInputPos = 0;
-	gConsoleOutput.clear();
-	gConsoleFails = false;
+	for (auto& [ptr, size] : api_details::gLiveBlocks) 
+	{
+		if (ptr) std::free(ptr);
+	}
+
+	api_details::gLiveBlocks.clear();
+	api_details::gLastFreed.clear();
+	api_details::gAssertFailures = 0;
+	api_details::gSyscallResults.clear();
+	api_details::gSyscallCounts.clear();
+	api_details::gConsoleInput.clear();
+	api_details::gConsoleInputPos = 0;
+	api_details::gConsoleOutput.clear();
+	api_details::gConsoleFails = false;
 }
 
-size_t LiveHeapCount() { return gLiveBlocks.size(); }
+size_t LiveHeapCount() { return api_details::gLiveBlocks.size(); }
 
-const std::vector<uint8_t>& LastFreedBytes() { return gLastFreed; }
+const std::vector<uint8_t>& LastFreedBytes() { return api_details::gLastFreed; }
 
-size_t AssertFailureCount() { return gAssertFailures; }
+size_t AssertFailureCount() { return api_details::gAssertFailures; }
 
 void SetSyscallResult(const std::string& name, void* result) {
-	gSyscallResults[Fnv1a(name.c_str())] = result;
+	api_details::gSyscallResults[fkrnl::api_details::FkFNV1A(name.c_str())] = result;
 }
 
 size_t SyscallCount(const std::string& name) {
-	auto it = gSyscallCounts.find(Fnv1a(name.c_str()));
-	return it == gSyscallCounts.end() ? 0 : it->second;
+	auto it = api_details::gSyscallCounts.find(api_details::FkFNV1A(name.c_str()));
+	return it == api_details::gSyscallCounts.end() ? 0 : it->second;
 }
 
 void SetConsoleInput(const std::string& input) {
-	gConsoleInput    = input;
-	gConsoleInputPos = 0;
+	api_details::gConsoleInput    = input;
+	api_details::gConsoleInputPos = 0;
 }
 
-const std::string& ConsoleOutput() { return gConsoleOutput; }
+const std::string& ConsoleOutput() { return api_details::gConsoleOutput; }
 
-void SetConsoleFails(bool fails) { gConsoleFails = fails; }
+void SetConsoleFails(bool fails) { api_details::gConsoleFails = fails; }
 
 }  // namespace fkrnl
 
-extern "C" {
+IMPORT_C {
 
 void* MmCreateHeap(uint64_t len, uint32_t) {
 	void* ptr = std::malloc(len);
-	if (ptr) gLiveBlocks[ptr] = len;
+	if (ptr) fkrnl::api_details::gLiveBlocks[ptr] = len;
 	return ptr;
 }
 
 int32_t MmDestroyHeap(void* heap) {
-	auto it = gLiveBlocks.find(heap);
-	if (it == gLiveBlocks.end()) {
-		++gAssertFailures;
+	auto it = fkrnl::api_details::gLiveBlocks.find(heap);
+	if (it == fkrnl::api_details::gLiveBlocks.end()) {
+		++fkrnl::api_details::gAssertFailures;
 		return -1;
 	}
 
 	auto* bytes = static_cast<uint8_t*>(heap);
-	gLastFreed.assign(bytes, bytes + it->second);
+	fkrnl::api_details::gLastFreed.assign(bytes, bytes + it->second);
 
-	std::memset(heap, kFreedPoison, it->second);
+	std::memset(heap, fkrnl::api_details::kFreedPoison, it->second);
 	std::free(heap);
-	gLiveBlocks.erase(it);
+	fkrnl::api_details::gLiveBlocks.erase(it);
 
 	return 0;
 }
@@ -145,16 +153,16 @@ int64_t MmStrLen(const char* str) { return static_cast<int64_t>(std::strlen(str)
 
 void* MmFillMemory(void* dest, uint64_t len, uint8_t value) { return std::memset(dest, value, len); }
 
-void* nesys_syscall_arg_1(size_t id) { return IssueSyscall(id, nullptr); }
+void* nesys_syscall_arg_1(size_t id) { return fkrnl::api_details::FkIssueSyscall(id, nullptr); }
 
-void* nesys_syscall_arg_2(size_t id, void* arg) { return IssueSyscall(id, arg); }
+void* nesys_syscall_arg_2(size_t id, void* arg) { return fkrnl::api_details::FkIssueSyscall(id, arg); }
 
-uint64_t nesys_hash_64(const char* path) { return Fnv1a(path); }
+uint64_t nesys_hash_64(const char* path) { return fkrnl::api_details::FkFNV1A(path); }
 
 void _rtl_assert(bool expr, const char*) {
-	if (!expr) ++gAssertFailures;
+	if (!expr) ++fkrnl::api_details::gAssertFailures;
 }
 
-}  // extern "C"
+}  // IMPORT_C
 
-// END
+// EOF

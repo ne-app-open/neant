@@ -17,7 +17,11 @@
 #include <string>
 #include <vector>
 
-extern "C" {
+#ifndef IMPORT_C
+#define IMPORT_C extern "C"
+#endif
+
+IMPORT_C {
 void* neant_avx_memcpy(void*, const void*, size_t);
 void* neant_avx_memset(void*, int, size_t);
 int   neant_avx_memcmp(const void*, const void*, size_t);
@@ -27,7 +31,7 @@ void* neant_sse2_memset(void*, int, size_t);
 int   neant_sse2_memcmp(const void*, const void*, size_t);
 }
 
-namespace {
+namespace Tests {
 
 constexpr size_t  kMaxSweepSize   = 300;
 constexpr size_t  kMaxOffset      = 33;

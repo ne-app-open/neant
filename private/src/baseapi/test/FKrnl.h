@@ -16,6 +16,10 @@
 #include <string>
 #include <vector>
 
+#ifndef IMPORT_C
+#define IMPORT_C extern "C"
+#endif
+
 namespace fkrnl {
 
 struct IChsIoRequest;
