@@ -11,21 +11,14 @@
 
 #pragma once
 
-#include <cstddef>
-#include <cstdint>
-#include <string>
-#include <vector>
-
-#ifndef IMPORT_C
-#define IMPORT_C extern "C"
-#endif
+#include "Config.h"
 
 namespace fkrnl {
 
 struct IChsIoRequest;
 
 /// @brief Mirror of CHS_IO_REQUEST (CHSKit/Console.h); layout is checked by a test.
-struct IChsIoRequest final {
+struct IChsIoRequest _FINAL {
 	char*  fBuffer{};
 	size_t fBufferSz{};
 };
