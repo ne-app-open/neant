@@ -1,1 +1,0 @@
-@rules/CLAUDE.md
